@@ -1,0 +1,120 @@
+// Year
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// Mobile menu toggle
+const menuBtn = document.getElementById('menuBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+
+// Active section highlight
+const navLinks = document.querySelectorAll('.nav-links a');
+const sections = document.querySelectorAll('main section[id]');
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id;
+      navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + id));
+    }
+  });
+}, { rootMargin: '-40% 0px -55% 0px' });
+sections.forEach(s => sectionObserver.observe(s));
+
+// Reveal on scroll
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// Animate skill bars when in view
+const skillsGrid = document.getElementById('skillsGrid');
+if (skillsGrid) {
+  const skillObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        skillsGrid.querySelectorAll('.skill-fill').forEach(f => {
+          f.style.width = f.dataset.level + '%';
+        });
+        skillObs.disconnect();
+      }
+    });
+  }, { threshold: 0.3 });
+  skillObs.observe(skillsGrid);
+}
+
+// Particle background
+(function () {
+  const canvas = document.getElementById('particles');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w, h, particles;
+  const resize = () => {
+    w = canvas.width = canvas.offsetWidth;
+    h = canvas.height = canvas.offsetHeight;
+  };
+  const init = () => {
+    particles = Array.from({ length: 50 }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+    }));
+  };
+  resize(); init();
+  window.addEventListener('resize', () => { resize(); init(); });
+  const tick = () => {
+    ctx.clearRect(0, 0, w, h);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > w) p.vx *= -1;
+      if (p.y < 0 || p.y > h) p.vy *= -1;
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.6)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2); ctx.fill();
+    });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const d = Math.hypot(dx, dy);
+        if (d < 110) {
+          ctx.strokeStyle = 'rgba(59, 130, 246, ' + (0.18 * (1 - d / 110)) + ')';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+})();
+
+// Gallery modal
+const modal = document.getElementById('galleryModal');
+document.getElementById('openGallery').addEventListener('click', () => modal.hidden = false);
+document.getElementById('closeGallery').addEventListener('click', () => modal.hidden = true);
+modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+
+// Contact form validation
+const form = document.getElementById('contactForm');
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const data = new FormData(form);
+  const name = (data.get('name') || '').toString().trim();
+  const email = (data.get('email') || '').toString().trim();
+  const message = (data.get('message') || '').toString().trim();
+  const errs = {};
+  if (!name) errs.name = 'Name is required';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Valid email required';
+  if (message.length < 10) errs.message = 'Message too short';
+  ['name', 'email', 'message'].forEach(k => {
+    form.querySelector('[data-err="' + k + '"]').textContent = errs[k] || '';
+  });
+  const status = document.getElementById('formStatus');
+  if (Object.keys(errs).length === 0) {
+    status.textContent = "// Message sent. I'll get back to you soon!";
+    form.reset();
+  } else {
+    status.textContent = '';
+  }
+});
